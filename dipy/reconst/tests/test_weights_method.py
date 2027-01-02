@@ -178,3 +178,25 @@ def test_weights_funcs(rng=None):
                     if idx < NUM_ITER - 1:  # iter okay for both wls & nlls
                         assert_equal(robust, None)
                         assert_equal(np.all(weights > 0), True)
+
+
+@set_random_number_generator()
+def test_weights_method_nlls_m_est_multivoxel_independence(rng=None):
+    """Test that NLLS M-estimator scale C is computed per voxel."""
+    g, p = 30, 7
+    dm = rng.normal(size=(g, p))
+    lev = np.full((2, g), p / g)
+    pred = np.full((2, g), 100.0)
+
+    data = pred.copy()
+    data[0] += rng.normal(scale=0.5, size=g)
+    data[0, 0] += 50.0
+    data[1] += 40.0 + rng.normal(scale=0.5, size=g)
+
+    w_single, r_single = weights_method_nlls_m_est(
+        data[0:1], pred[0:1].copy(), dm, lev[0:1], 3, 3, None
+    )
+    w_multi, r_multi = weights_method_nlls_m_est(data, pred.copy(), dm, lev, 3, 3, None)
+
+    assert_almost_equal(w_multi[0:1], w_single)
+    assert_equal(r_multi[0:1], r_single)
